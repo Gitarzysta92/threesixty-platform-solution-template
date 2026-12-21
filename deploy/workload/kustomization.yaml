@@ -1,0 +1,8 @@
+# PLACEHOLDER: replace this workload with the real manifests (Deployment,
+# Service, configuration references, probes) for a published image. The
+# ConfigMap below is only a smoke resource so the kit check can render the
+# workload; remove it when the real workload is added.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - config.yaml
