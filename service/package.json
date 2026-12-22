@@ -1,0 +1,16 @@
+{
+  "name": "healthcheck-service",
+  "version": "0.1.0",
+  "description": "Minimal health-check HTTP service",
+  "type": "module",
+  "private": true,
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "UNLICENSED"
+}
