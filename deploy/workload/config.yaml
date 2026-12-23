@@ -1,0 +1,8 @@
+# PLACEHOLDER smoke ConfigMap. Replace or remove once the real workload exists.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: threesixty-platform-solution-template-config
+  namespace: threesixty-platform-solution-template-solution
+data:
+  example: threesixty-platform-solution-template

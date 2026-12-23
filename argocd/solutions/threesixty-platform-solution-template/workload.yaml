@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: threesixty-platform-solution-template-workload
+  namespace: threesixty-platform-solution-template-solution
+  labels:
+    platform.gitops.repository-binding: default
+    platform.gitops.project-binding: solution
+    platform.gitops.destination-binding: solution
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: threesixty-platform-solution-template-solution
+  source:
+    repoURL: https://github.com/Gitarzysta92/threesixty-platform-solution-template.git
+    targetRevision: main
+    path: deploy/workload
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: threesixty-platform-solution-template-solution
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true

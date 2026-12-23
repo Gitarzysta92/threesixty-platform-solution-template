@@ -1,0 +1,23 @@
+apiVersion: platform.threesixty.dev/v1alpha1
+kind: PlatformIntegrationClaim
+metadata:
+  name: threesixty-platform-solution-template
+  namespace: platform-integration-claims
+  labels:
+    platform.threesixty.dev/integration-claim: "true"
+    platform.threesixty.dev/solution: threesixty-platform-solution-template
+    platform.threesixty.dev/solution-namespace: threesixty-platform-solution-template-solution
+    platform.threesixty.dev/schema-version: v1
+spec:
+  solution: threesixty-platform-solution-template
+  displayName: Threesixty Platform Solution Template
+  namespaces:
+    base:
+      name: threesixty-platform-solution-template-solution
+  source:
+    repoURL: https://github.com/Gitarzysta92/threesixty-platform-solution-template.git
+    targetRevision: main
+    path: argocd/solutions/threesixty-platform-solution-template
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: threesixty-platform-solution-template-solution
