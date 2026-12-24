@@ -1,42 +1,35 @@
-name: arc-kata-trial
+name: arc-kata-publish
 on:
   push:
     branches: [trial/arc-kata]
 permissions: {}
 jobs:
-  docker:
-    runs-on: arc-kata-trial
-    timeout-minutes: 15
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env: {POSTGRES_HOST_AUTH_METHOD: trust}
-        ports: ["5432:5432"]
-        options: --health-cmd pg_isready --health-interval 2s --health-retries 30
-    steps:
-      - name: Root through sudo
-        run: |
-          test "$(id -u)" != 0
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends postgresql-client >/dev/null
-      - name: Service on localhost
-        run: test "$(psql -h 127.0.0.1 -U postgres -Atc 'select 40+2')" = 42
-      - name: Build and run an image
-        run: |
-          printf '%s\n' 'FROM ubuntu:24.04' \
-            'RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates' \
-            > Dockerfile
-          docker build -t trial:1 .
-          docker run --rm trial:1 curl -sSf -o /dev/null https://github.com
-      - name: Workspace mounted into a container
-        run: |
-          echo from-runner > shared.txt
-          docker run --rm -v "$PWD:/w" ubuntu:24.04 sh -c 'cat /w/shared.txt && echo from-container > /w/back.txt'
-          grep -q from-container back.txt
-  container-job:
-    needs: docker
+  publish:
     runs-on: arc-kata-trial
     timeout-minutes: 10
-    container: node:22-alpine
+    permissions: {packages: write}
+    env:
+      IMAGE: ghcr.io/gitarzysta92/arc-kata-trial
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - run: node --version && test "$(id -u)" = 0
+      - name: Log in with the job token
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Build
+        run: |
+          printf '%s\n' 'FROM alpine:3.22' \
+            'LABEL org.opencontainers.image.source=https://github.com/${{ github.repository }}' \
+            'RUN apk add --no-cache curl' > Dockerfile
+          docker build -t "$IMAGE:trial" .
+      - name: Push
+        run: docker push "$IMAGE:trial"
+      - name: Pull it back and run it
+        run: |
+          docker image rm -f "$IMAGE:trial"
+          docker run --rm --pull always "$IMAGE:trial" curl --version
+      - name: Delete the trial package
+        if: always()
+        run: |
+          curl -sS -o /tmp/r -w 'delete: %{http_code}\n' -X DELETE \
+            -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
+            https://api.github.com/users/gitarzysta92/packages/container/arc-kata-trial | tee /tmp/code
+          grep -q 204 /tmp/code || cat /tmp/r
