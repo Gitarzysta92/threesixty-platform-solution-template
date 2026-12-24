@@ -1,0 +1,9 @@
+{
+  "userAgent": "social-collector/0.1",
+  "database": "data/posts.db",
+  "minIntervalMs": 1000,
+  "intervalSeconds": 900,
+  "sources": [
+    { "type": "hackernews", "mode": "top", "limit": 10 }
+  ]
+}

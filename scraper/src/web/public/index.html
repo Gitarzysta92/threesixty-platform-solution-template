@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Social collector</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Collected posts</h1>
+    <p id="stats" class="stats" role="status"></p>
+  </header>
+  <main>
+    <form id="filters" class="filters">
+      <label class="wide">Search words
+        <input name="q" type="search" maxlength="200" autocomplete="off">
+      </label>
+      <label>Source
+        <select name="source">
+          <option value="">Any</option>
+          <option value="bluesky">Bluesky</option>
+          <option value="mastodon">Mastodon</option>
+          <option value="hackernews">Hacker News</option>
+          <option value="feed">Feeds</option>
+        </select>
+      </label>
+      <label>Sort
+        <select name="sort">
+          <option value="new">Newest first</option>
+          <option value="old">Oldest first</option>
+          <option value="likes">Most liked</option>
+        </select>
+      </label>
+      <label>Author
+        <input name="author" maxlength="256" autocomplete="off">
+      </label>
+      <label>Tag
+        <input name="tag" maxlength="100" autocomplete="off" placeholder="without #">
+      </label>
+      <label>Language
+        <input name="lang" maxlength="35" autocomplete="off" placeholder="en">
+      </label>
+      <label>From date
+        <input name="since" type="date">
+      </label>
+      <label>To date (included)
+        <input name="until" type="date">
+      </label>
+      <button type="submit" class="search">Search</button>
+    </form>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <ol id="results" class="results"></ol>
+
+    <nav class="pager" aria-label="Pages">
+      <button id="prev" type="button">Previous</button>
+      <span id="pageinfo" class="pageinfo"></span>
+      <button id="next" type="button">Next</button>
+    </nav>
+  </main>
+  <script src="/app.js" defer></script>
+</body>
+</html>
