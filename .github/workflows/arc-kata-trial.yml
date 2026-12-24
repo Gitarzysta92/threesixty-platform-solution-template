@@ -1,0 +1,42 @@
+name: arc-kata-trial
+on:
+  push:
+    branches: [trial/arc-kata]
+permissions: {}
+jobs:
+  docker:
+    runs-on: arc-kata-trial
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: {POSTGRES_HOST_AUTH_METHOD: trust}
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 30
+    steps:
+      - name: Root through sudo
+        run: |
+          test "$(id -u)" != 0
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends postgresql-client >/dev/null
+      - name: Service on localhost
+        run: test "$(psql -h 127.0.0.1 -U postgres -Atc 'select 40+2')" = 42
+      - name: Build and run an image
+        run: |
+          printf '%s\n' 'FROM ubuntu:24.04' \
+            'RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates' \
+            > Dockerfile
+          docker build -t trial:1 .
+          docker run --rm trial:1 curl -sSf -o /dev/null https://github.com
+      - name: Workspace mounted into a container
+        run: |
+          echo from-runner > shared.txt
+          docker run --rm -v "$PWD:/w" ubuntu:24.04 sh -c 'cat /w/shared.txt && echo from-container > /w/back.txt'
+          grep -q from-container back.txt
+  container-job:
+    needs: docker
+    runs-on: arc-kata-trial
+    timeout-minutes: 10
+    container: node:22-alpine
+    steps:
+      - run: node --version && test "$(id -u)" = 0
