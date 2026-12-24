@@ -4,12 +4,12 @@ on:
     branches: [trial/arc-kata]
 permissions: {}
 jobs:
-  publish:
-    runs-on: arc-kata-trial
+  same:
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions: {packages: write}
     env:
-      IMAGE: ghcr.io/gitarzysta92/arc-kata-trial
+      IMAGE: ghcr.io/gitarzysta92/arc-kata-trial-h1
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Log in with the job token
@@ -31,5 +31,35 @@ jobs:
         run: |
           curl -sS -o /tmp/r -w 'delete: %{http_code}\n' -X DELETE \
             -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
-            https://api.github.com/users/gitarzysta92/packages/container/arc-kata-trial | tee /tmp/code
+            https://api.github.com/users/gitarzysta92/packages/container/arc-kata-trial-h1 | tee /tmp/code
           grep -q 204 /tmp/code || cat /tmp/r
+  with-contents:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {contents: read, packages: write}
+    env:
+      IMAGE: ghcr.io/gitarzysta92/arc-kata-trial-h2
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Log in with the job token
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Build
+        run: |
+          printf '%s\n' 'FROM alpine:3.22' \
+            'LABEL org.opencontainers.image.source=https://github.com/${{ github.repository }}' \
+            'RUN apk add --no-cache curl' > Dockerfile
+          docker build -t "$IMAGE:trial" .
+      - name: Push
+        run: docker push "$IMAGE:trial"
+      - name: Pull it back and run it
+        run: |
+          docker image rm -f "$IMAGE:trial"
+          docker run --rm --pull always "$IMAGE:trial" curl --version
+      - name: Delete the trial package
+        if: always()
+        run: |
+          curl -sS -o /tmp/r -w 'delete: %{http_code}\n' -X DELETE \
+            -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
+            https://api.github.com/users/gitarzysta92/packages/container/arc-kata-trial-h2 | tee /tmp/code
+          grep -q 204 /tmp/code || cat /tmp/r
+
