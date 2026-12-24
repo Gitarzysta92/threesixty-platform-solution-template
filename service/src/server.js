@@ -14,9 +14,19 @@ function sendJson(res, statusCode, body) {
   res.end(payload);
 }
 
+// A client can send a target that is not a valid URL, such as `//`. It has no
+// path here, so it gets the 404 of an unknown path instead of an exception.
+function pathOf(target) {
+  try {
+    return new URL(target, 'http://localhost').pathname;
+  } catch {
+    return undefined;
+  }
+}
+
 export function createHealthServer() {
   return createServer((req, res) => {
-    const { pathname } = new URL(req.url ?? '/', 'http://localhost');
+    const pathname = pathOf(req.url ?? '/');
 
     if (req.method === 'GET' && pathname === '/healthz') {
       sendJson(res, 200, { status: 'ok' });
