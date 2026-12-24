@@ -1,0 +1,62 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { createHealthServer } from '../src/server.js';
+
+const pkg = JSON.parse(
+  readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8'),
+);
+
+async function withServer(fn) {
+  const server = createHealthServer();
+  server.listen(0, '127.0.0.1'); // port 0 = OS picks a free port
+  await once(server, 'listening');
+  const { port } = server.address();
+  try {
+    await fn(`http://127.0.0.1:${port}`);
+  } finally {
+    server.close();
+    await once(server, 'close');
+  }
+}
+
+test('GET /healthz returns 200 with status ok', async () => {
+  await withServer(async (base) => {
+    const res = await fetch(`${base}/healthz`);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('content-type'), /^application\/json/);
+    assert.deepEqual(await res.json(), { status: 'ok' });
+  });
+});
+
+test('GET /version returns 200 with the package.json version', async () => {
+  await withServer(async (base) => {
+    const res = await fetch(`${base}/version`);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { version: pkg.version });
+  });
+});
+
+test('unknown path returns 404 with not_found error', async () => {
+  await withServer(async (base) => {
+    const res = await fetch(`${base}/nope`);
+    assert.equal(res.status, 404);
+    assert.deepEqual(await res.json(), { error: 'not_found' });
+  });
+});
+
+test('SIGTERM stops the server process cleanly', async () => {
+  const child = spawn(process.execPath, ['src/server.js'], {
+    cwd: fileURLToPath(new URL('..', import.meta.url)),
+    env: { ...process.env, PORT: '0' },
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  await once(child.stdout, 'data'); // wait for "listening" log line
+  child.kill('SIGTERM');
+  const [code, signal] = await once(child, 'exit');
+  assert.equal(signal, null);
+  assert.equal(code, 0);
+});
