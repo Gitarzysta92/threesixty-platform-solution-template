@@ -48,6 +48,18 @@ test('unknown path returns 404 with not_found error', async () => {
   });
 });
 
+test('a path that is not a valid URL returns 404 and the server keeps running', async () => {
+  await withServer(async (base) => {
+    const res = await fetch(`${base}//`);
+    assert.equal(res.status, 404);
+    assert.deepEqual(await res.json(), { error: 'not_found' });
+
+    const health = await fetch(`${base}/healthz`);
+    assert.equal(health.status, 200);
+    await health.body.cancel();
+  });
+});
+
 test('SIGTERM stops the server process cleanly', async () => {
   const child = spawn(process.execPath, ['src/server.js'], {
     cwd: fileURLToPath(new URL('..', import.meta.url)),
