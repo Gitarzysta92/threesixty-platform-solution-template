@@ -1,0 +1,19 @@
+{
+  "name": "social-collector",
+  "version": "0.1.0",
+  "description": "Collects public posts from Bluesky, Mastodon, Hacker News and feeds",
+  "type": "module",
+  "private": true,
+  "main": "src/cli.js",
+  "bin": {
+    "social-collector": "src/cli.js"
+  },
+  "scripts": {
+    "start": "node src/cli.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "UNLICENSED"
+}
