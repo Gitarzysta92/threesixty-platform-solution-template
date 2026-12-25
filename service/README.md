@@ -5,11 +5,14 @@ A minimal HTTP health-check service built only on Node.js built-in modules
 
 ## Endpoints
 
-| Method | Path       | Response                          |
-|--------|------------|-----------------------------------|
-| GET    | `/healthz` | `200` `{"status":"ok"}`           |
-| GET    | `/version` | `200` `{"version":"0.1.0"}`       |
-| any    | other      | `404` `{"error":"not_found"}`     |
+| Method | Path       | Response                                                        |
+|--------|------------|-----------------------------------------------------------------|
+| GET    | `/healthz` | `200` `{"status":"ok"}`                                         |
+| HEAD   | `/healthz` | `200`, same headers as GET, no body                             |
+| GET    | `/version` | `200` `{"version":"0.1.0"}`                                     |
+| HEAD   | `/version` | `200`, same headers as GET, no body                             |
+| other  | `/healthz`, `/version` | `405` `{"error":"method_not_allowed"}` with `Allow: GET, HEAD` |
+| any    | other      | `404` `{"error":"not_found"}`                                   |
 
 The version is read from the `version` field of `package.json`.
 
@@ -31,7 +34,7 @@ The server exits cleanly on `SIGTERM`.
 npm test                  # runs node --test
 ```
 
-Tests start the server on a free port and check all three cases, plus that
+Tests start the server on a free port and check these cases, plus that
 `SIGTERM` stops a running server process.
 
 ## Docker

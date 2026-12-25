@@ -28,12 +28,18 @@ export function createHealthServer() {
   return createServer((req, res) => {
     const pathname = pathOf(req.url ?? '/');
 
-    if (req.method === 'GET' && pathname === '/healthz') {
-      sendJson(res, 200, { status: 'ok' });
-    } else if (req.method === 'GET' && pathname === '/version') {
-      sendJson(res, 200, { version });
-    } else {
+    const body = pathname === '/healthz' ? { status: 'ok' }
+      : pathname === '/version' ? { version }
+      : undefined;
+
+    if (body === undefined) {
       sendJson(res, 404, { error: 'not_found' });
+    } else if (req.method === 'GET' || req.method === 'HEAD') {
+      // For HEAD, node sends the same headers and drops the body.
+      sendJson(res, 200, body);
+    } else {
+      res.setHeader('Allow', 'GET, HEAD');
+      sendJson(res, 405, { error: 'method_not_allowed' });
     }
   });
 }

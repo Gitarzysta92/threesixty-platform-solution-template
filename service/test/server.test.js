@@ -72,3 +72,37 @@ test('SIGTERM stops the server process cleanly', async () => {
   assert.equal(signal, null);
   assert.equal(code, 0);
 });
+
+for (const path of ['/healthz', '/version']) {
+  test(`HEAD ${path} matches GET headers and has no body`, async () => {
+    await withServer(async (base) => {
+      const get = await fetch(`${base}${path}`);
+      const getText = await get.text();
+      const head = await fetch(`${base}${path}`, { method: 'HEAD' });
+      assert.equal(head.status, 200);
+      assert.equal(head.headers.get('content-type'), get.headers.get('content-type'));
+      assert.equal(head.headers.get('content-length'), String(Buffer.byteLength(getText)));
+      assert.equal(await head.text(), '');
+    });
+  });
+
+  test(`other methods on ${path} return 405 with Allow`, async () => {
+    await withServer(async (base) => {
+      for (const method of ['POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS']) {
+        const res = await fetch(`${base}${path}`, { method });
+        assert.equal(res.status, 405, method);
+        assert.equal(res.headers.get('allow'), 'GET, HEAD');
+        assert.match(res.headers.get('content-type'), /^application\/json/);
+        assert.deepEqual(await res.json(), { error: 'method_not_allowed' });
+      }
+    });
+  });
+}
+
+test('HEAD on an unknown path returns 404 without body', async () => {
+  await withServer(async (base) => {
+    const res = await fetch(`${base}/nope`, { method: 'HEAD' });
+    assert.equal(res.status, 404);
+    assert.equal(await res.text(), '');
+  });
+});
