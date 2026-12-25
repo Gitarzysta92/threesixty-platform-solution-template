@@ -5,14 +5,22 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const packageJsonPath = fileURLToPath(new URL('../package.json', import.meta.url));
 const { version } = JSON.parse(readFileSync(packageJsonPath, 'utf8'));
 
-function sendJson(res, statusCode, body) {
+// HEAD gets the same status and headers as GET, including the Content-Length
+// of the GET body, but no body.
+function sendJson(req, res, statusCode, body, extraHeaders = {}) {
   const payload = JSON.stringify(body);
   res.writeHead(statusCode, {
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': Buffer.byteLength(payload),
+    ...extraHeaders,
   });
-  res.end(payload);
+  res.end(req.method === 'HEAD' ? undefined : payload);
 }
+
+const ROUTES = new Map([
+  ['/healthz', () => ({ status: 'ok' })],
+  ['/version', () => ({ version })],
+]);
 
 // A client can send a target that is not a valid URL, such as `//`. It has no
 // path here, so it gets the 404 of an unknown path instead of an exception.
@@ -27,13 +35,14 @@ function pathOf(target) {
 export function createHealthServer() {
   return createServer((req, res) => {
     const pathname = pathOf(req.url ?? '/');
+    const route = ROUTES.get(pathname);
 
-    if (req.method === 'GET' && pathname === '/healthz') {
-      sendJson(res, 200, { status: 'ok' });
-    } else if (req.method === 'GET' && pathname === '/version') {
-      sendJson(res, 200, { version });
+    if (route === undefined) {
+      sendJson(req, res, 404, { error: 'not_found' });
+    } else if (req.method === 'GET' || req.method === 'HEAD') {
+      sendJson(req, res, 200, route());
     } else {
-      sendJson(res, 404, { error: 'not_found' });
+      sendJson(req, res, 405, { error: 'method_not_allowed' }, { Allow: 'GET, HEAD' });
     }
   });
 }

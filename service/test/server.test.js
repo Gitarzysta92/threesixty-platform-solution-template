@@ -60,6 +60,55 @@ test('a path that is not a valid URL returns 404 and the server keeps running', 
   });
 });
 
+test('HEAD on /healthz and /version returns the GET status and headers with no body', async () => {
+  await withServer(async (base) => {
+    for (const path of ['/healthz', '/version']) {
+      const get = await fetch(`${base}${path}`);
+      const getBody = await get.text();
+
+      const head = await fetch(`${base}${path}`, { method: 'HEAD' });
+      assert.equal(head.status, 200);
+      assert.equal(head.headers.get('content-type'), get.headers.get('content-type'));
+      assert.equal(head.headers.get('content-length'), String(Buffer.byteLength(getBody)));
+      assert.equal(await head.text(), '');
+    }
+  });
+});
+
+test('HEAD on an unknown path returns 404 with no body', async () => {
+  await withServer(async (base) => {
+    const res = await fetch(`${base}/nope`, { method: 'HEAD' });
+    assert.equal(res.status, 404);
+    assert.match(res.headers.get('content-type'), /^application\/json/);
+    assert.equal(await res.text(), '');
+  });
+});
+
+test('other methods on /healthz and /version return 405 with Allow and a JSON error', async () => {
+  await withServer(async (base) => {
+    for (const path of ['/healthz', '/version']) {
+      for (const method of ['POST', 'PUT', 'DELETE', 'OPTIONS']) {
+        const res = await fetch(`${base}${path}`, { method });
+        assert.equal(res.status, 405, `${method} ${path}`);
+        assert.equal(res.headers.get('allow'), 'GET, HEAD', `${method} ${path}`);
+        assert.match(res.headers.get('content-type'), /^application\/json/);
+        assert.deepEqual(await res.json(), { error: 'method_not_allowed' }, `${method} ${path}`);
+      }
+    }
+  });
+});
+
+test('other methods on an unknown path still return 404 not_found', async () => {
+  await withServer(async (base) => {
+    for (const method of ['POST', 'PUT', 'DELETE', 'OPTIONS']) {
+      const res = await fetch(`${base}/nope`, { method });
+      assert.equal(res.status, 404, method);
+      assert.equal(res.headers.get('allow'), null, method);
+      assert.deepEqual(await res.json(), { error: 'not_found' }, method);
+    }
+  });
+});
+
 test('SIGTERM stops the server process cleanly', async () => {
   const child = spawn(process.execPath, ['src/server.js'], {
     cwd: fileURLToPath(new URL('..', import.meta.url)),
